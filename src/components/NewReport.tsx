@@ -29,18 +29,10 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
 
   const needsIdentity = reportType === 'identified' || reportType === 'confidential';
 
-  const canContinueStep1 =
-    !!reportType &&
-    (!needsIdentity || (reporterName.trim().length > 1 && reporterContact.trim().length > 3));
-
   const handleContinue = () => {
     if (currentStep === 1) {
       if (!reportType) {
         setStep1Error('Seleccione um tipo de denúncia para continuar.');
-        return;
-      }
-      if (needsIdentity && !canContinueStep1) {
-        setStep1Error('Preencha o nome e o contacto para continuar com este tipo de denúncia.');
         return;
       }
       setStep1Error('');
