@@ -25,12 +25,28 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
   const [details, setDetails] = useState('');
   const [evidence, setEvidence] = useState<EvidenceFile | null>(null);
   const [submittedReport, setSubmittedReport] = useState<Report | null>(null);
+  const [step1Error, setStep1Error] = useState('');
 
   const needsIdentity = reportType === 'identified' || reportType === 'confidential';
 
   const canContinueStep1 =
     !!reportType &&
     (!needsIdentity || (reporterName.trim().length > 1 && reporterContact.trim().length > 3));
+
+  const handleContinue = () => {
+    if (currentStep === 1) {
+      if (!reportType) {
+        setStep1Error('Seleccione um tipo de denúncia para continuar.');
+        return;
+      }
+      if (needsIdentity && !canContinueStep1) {
+        setStep1Error('Preencha o nome e o contacto para continuar com este tipo de denúncia.');
+        return;
+      }
+      setStep1Error('');
+    }
+    setCurrentStep((s) => s + 1);
+  };
 
   const handleSubmit = () => {
     if (!reportType) return;
@@ -181,7 +197,10 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
                         key={type.id}
                         type="button"
                         aria-pressed={reportType === type.id}
-                        onClick={() => setReportType(type.id)}
+                        onClick={() => {
+                          setReportType(type.id);
+                          setStep1Error('');
+                        }}
                         className={`flex items-start gap-3 rounded-lg border p-3 text-left transition sm:p-4 ${
                           reportType === type.id
                             ? 'border-primary bg-primary/[0.03] ring-1 ring-primary'
@@ -211,7 +230,10 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
                           id="reporter-name"
                           type="text"
                           value={reporterName}
-                          onChange={(e) => setReporterName(e.target.value)}
+                          onChange={(e) => {
+                            setReporterName(e.target.value);
+                            if (step1Error) setStep1Error('');
+                          }}
                           className="fluent-input !py-2.5"
                           placeholder="O seu nome"
                           autoComplete="name"
@@ -224,7 +246,10 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
                           id="reporter-contact"
                           type="text"
                           value={reporterContact}
-                          onChange={(e) => setReporterContact(e.target.value)}
+                          onChange={(e) => {
+                            setReporterContact(e.target.value);
+                            if (step1Error) setStep1Error('');
+                          }}
                           className="fluent-input !py-2.5"
                           placeholder="email@exemplo.com ou +244..."
                           autoComplete="email"
@@ -237,6 +262,10 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
                         )}
                       </div>
                     </div>
+                  )}
+
+                  {step1Error && (
+                    <p className="text-sm font-medium text-rose-600" role="alert">{step1Error}</p>
                   )}
                 </div>
               )}
@@ -396,24 +425,18 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
               </button>
 
               {currentStep < 5 ? (
-                <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
-                  {currentStep === 1 && reportType && needsIdentity && !canContinueStep1 && (
-                    <p className="text-[11px] text-slate-500">Preencha nome e contacto para continuar.</p>
-                  )}
-                  <button
-                    type="button"
-                    disabled={
-                      (currentStep === 1 && !canContinueStep1) ||
-                      (currentStep === 2 && !selectedCategory) ||
-                      (currentStep === 3 && (!description || !details))
-                    }
-                    onClick={() => setCurrentStep((s) => s + 1)}
-                    className="btn-primary w-full disabled:opacity-40 sm:w-auto"
-                  >
-                    Continuar
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={
+                    (currentStep === 2 && !selectedCategory) ||
+                    (currentStep === 3 && (!description || !details))
+                  }
+                  onClick={handleContinue}
+                  className="btn-primary w-full disabled:opacity-40 sm:w-auto"
+                >
+                  Continuar
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </button>
               ) : (
                 <button type="button" onClick={handleSubmit} className="btn-primary w-full sm:w-auto">
                   Submeter denúncia
