@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import ExcelJS from 'exceljs';
 import {
   type Report,
   type Message,
@@ -11,7 +12,7 @@ import {
 import { storageService, type SystemSettings, type AdminProfile } from '../services/storage';
 import { BarChart, DonutChart, HorizontalBars, SparkTrend } from './admin/SimpleCharts';
 
-type Section = 'dashboard' | 'denuncias' | 'relatorios' | 'usuarios' | 'auditoria' | 'config';
+type Section = 'dashboard' | 'denuncias' | 'relatorios' | 'usuarios' | 'empresas' | 'auditoria' | 'config';
 type ConfigTab = 'perfil' | 'organizacao' | 'canal' | 'notificacoes' | 'seguranca' | 'dados';
 
 const statusColors: Record<string, string> = {
@@ -47,6 +48,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   const [profile, setProfile] = useState<AdminProfile>(storageService.getAdminProfile());
   const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' });
   const [profileSaved, setProfileSaved] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const reload = () => {
     setReports(storageService.getReports());
@@ -255,68 +257,167 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     reload();
   };
 
-  const exportCsv = () => {
-    const headers = [
-      'Protocolo',
-      'Categoria',
-      'Tipo',
-      'Prioridade',
-      'Status',
-      'Descricao',
-      'Criado',
-      'Actualizado',
-      'Evidencia',
-      'Mensagens',
-    ];
-    const esc = (v: string) => `"${(v || '').replace(/"/g, '""')}"`;
-    const rows = filteredReports.map((r) =>
-      [
-        r.protocol,
-        r.category,
-        r.reportType,
-        r.priority || '',
-        r.status,
-        r.description,
-        new Date(r.createdAt).toLocaleString('pt-PT'),
-        new Date(r.lastUpdate).toLocaleString('pt-PT'),
-        r.evidence ? 'Sim' : 'Não',
-        String(r.messages.length),
-      ]
-        .map(esc)
-        .join(',')
-    );
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const typeLabel = (id?: string) =>
+    REPORT_TYPES.find((t) => t.id === id)?.title.replace('Denúncia ', '') || id || '-';
+
+  const downloadWorkbook = async (wb: ExcelJS.Workbook, filename: string) => {
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `relatorio_etica_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const styleHeaderRow = (row: ExcelJS.Row) => {
+    row.height = 22;
+    row.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1A293C' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.border = {
+        bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      };
+    });
+  };
+
+  const exportCsv = async () => {
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Canal de Ética';
+    wb.created = new Date();
+
+    const resumo = wb.addWorksheet('Resumo', { views: [{ state: 'frozen', ySplit: 1 }] });
+    resumo.columns = [
+      { header: 'Indicador', key: 'indicador', width: 34 },
+      { header: 'Valor', key: 'valor', width: 18 },
+      { header: 'Observação', key: 'obs', width: 46 },
+    ];
+    styleHeaderRow(resumo.getRow(1));
+    const resumoRows = [
+      ['Total de denúncias', reports.length, 'Volume total registado no sistema'],
+      ['Aguardam triagem', stats.pending, 'Denúncias com estado Recebida'],
+      ['Em investigação', reports.filter((r) => r.status === 'Em Investigação').length, 'Casos em investigação ativa'],
+      ['Concluídas', reports.filter((r) => r.status === 'Concluída').length, `Taxa de conclusão: ${stats.resolvedRate}%`],
+      ['Prioridade alta/crítica', stats.critical, 'Casos que exigem atenção prioritária'],
+      ['Anónimas', stats.anonymous, 'Denúncias submetidas sem identificação'],
+      ['Com evidências', stats.withEvidence, 'Registos com anexos/evidências'],
+      ['Tempo médio até conclusão', `${stats.avgDays} dias`, 'Média calculada sobre casos concluídos'],
+    ];
+    resumoRows.forEach((r) => {
+      const row = resumo.addRow(r);
+      row.getCell(1).font = { bold: true, color: { argb: 'FF1A293C' } };
+      row.getCell(2).alignment = { horizontal: 'center' };
+      row.getCell(2).font = { bold: true, color: { argb: 'FF047857' } };
+    });
+    resumo.addRow([]);
+    const cmpTitle = resumo.addRow(['Comparação por estado', '', '']);
+    cmpTitle.getCell(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    cmpTitle.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF334155' } };
+    resumo.mergeCells(`A${cmpTitle.number}:C${cmpTitle.number}`);
+    const cmpHeader = resumo.addRow(['Estado', 'Quantidade', 'Peso (%)']);
+    styleHeaderRow(cmpHeader);
+    stats.byStatus.forEach((s) => {
+      const pct = reports.length ? Math.round((s.value / reports.length) * 100) : 0;
+      const row = resumo.addRow([s.label, s.value, `${pct}%`]);
+      row.getCell(2).alignment = { horizontal: 'center' };
+      row.getCell(3).alignment = { horizontal: 'center' };
+    });
+
+    const ws = wb.addWorksheet('Denúncias', { views: [{ state: 'frozen', ySplit: 1 }] });
+    ws.columns = [
+      { header: 'Protocolo', key: 'protocol', width: 20 },
+      { header: 'Categoria', key: 'category', width: 22 },
+      { header: 'Tipo', key: 'type', width: 16 },
+      { header: 'Prioridade', key: 'priority', width: 14 },
+      { header: 'Estado', key: 'status', width: 18 },
+      { header: 'Descrição', key: 'description', width: 44 },
+      { header: 'Criado', key: 'created', width: 20 },
+      { header: 'Actualizado', key: 'updated', width: 20 },
+      { header: 'Evidência', key: 'evidence', width: 12 },
+      { header: 'Mensagens', key: 'messages', width: 12 },
+    ];
+    styleHeaderRow(ws.getRow(1));
+    ws.autoFilter = 'A1:J1';
+
+    const statusFill: Record<string, string> = {
+      Recebida: 'FFFEF3C7',
+      'Em Análise': 'FFE0F2FE',
+      'Em Investigação': 'FFEDE9FE',
+      Concluída: 'FFD1FAE5',
+    };
+    const priorityFill: Record<string, string> = {
+      baixa: 'FFF1F5F9',
+      media: 'FFE0F2FE',
+      alta: 'FFFEF3C7',
+      critica: 'FFFEE2E2',
+    };
+
+    filteredReports.forEach((r) => {
+      const row = ws.addRow({
+        protocol: r.protocol,
+        category: r.category,
+        type: typeLabel(r.reportType),
+        priority: r.priority || 'media',
+        status: r.status,
+        description: r.description,
+        created: new Date(r.createdAt).toLocaleString('pt-PT'),
+        updated: new Date(r.lastUpdate).toLocaleString('pt-PT'),
+        evidence: r.evidence ? 'Sim' : 'Não',
+        messages: r.messages.length,
+      });
+      row.eachCell((cell) => {
+        cell.alignment = { vertical: 'top', wrapText: true };
+        cell.border = { bottom: { style: 'hair', color: { argb: 'FFE2E8F0' } } };
+      });
+      const sFill = statusFill[r.status];
+      if (sFill) row.getCell(5).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: sFill } };
+      const pFill = priorityFill[r.priority || 'media'];
+      if (pFill) row.getCell(4).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: pFill } };
+      row.getCell(1).font = { bold: true, color: { argb: 'FF1A293C' } };
+      row.getCell(9).alignment = { horizontal: 'center', vertical: 'top' };
+      row.getCell(10).alignment = { horizontal: 'center', vertical: 'top' };
+    });
+
+    await downloadWorkbook(wb, `relatorio_etica_${new Date().toISOString().slice(0, 10)}.xlsx`);
     storageService.addAudit({
       action: 'Exportação',
-      detail: `CSV com ${filteredReports.length} registos`,
+      detail: `Excel com ${filteredReports.length} registos`,
       actor: 'Gestor',
     });
     reload();
   };
 
-  const exportAuditCsv = () => {
-    const headers = ['Data', 'Acção', 'Detalhe', 'Actor', 'Protocolo'];
-    const esc = (v: string) => `"${(v || '').replace(/"/g, '""')}"`;
-    const rows = audit.map((e) =>
-      [new Date(e.createdAt).toLocaleString('pt-PT'), e.action, e.detail, e.actor, e.protocol || '']
-        .map(esc)
-        .join(',')
-    );
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `auditoria_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const exportAuditCsv = async () => {
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Canal de Ética';
+    const ws = wb.addWorksheet('Auditoria', { views: [{ state: 'frozen', ySplit: 1 }] });
+    ws.columns = [
+      { header: 'Data', key: 'date', width: 22 },
+      { header: 'Acção', key: 'action', width: 24 },
+      { header: 'Detalhe', key: 'detail', width: 52 },
+      { header: 'Actor', key: 'actor', width: 20 },
+      { header: 'Protocolo', key: 'protocol', width: 20 },
+    ];
+    styleHeaderRow(ws.getRow(1));
+    ws.autoFilter = 'A1:E1';
+    audit.forEach((e) => {
+      const row = ws.addRow({
+        date: new Date(e.createdAt).toLocaleString('pt-PT'),
+        action: e.action,
+        detail: e.detail,
+        actor: e.actor,
+        protocol: e.protocol || '',
+      });
+      row.eachCell((cell) => {
+        cell.alignment = { vertical: 'top', wrapText: true };
+        cell.border = { bottom: { style: 'hair', color: { argb: 'FFE2E8F0' } } };
+      });
+      row.getCell(1).font = { color: { argb: 'FF475569' } };
+      row.getCell(2).font = { bold: true, color: { argb: 'FF1A293C' } };
+    });
+    await downloadWorkbook(wb, `auditoria_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const saveSettings = () => {
@@ -381,6 +482,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     { id: 'denuncias', label: 'Denúncias', icon: 'assignment' },
     { id: 'relatorios', label: 'Relatórios', icon: 'analytics' },
     { id: 'usuarios', label: 'Utilizadores', icon: 'group' },
+    { id: 'empresas', label: 'Empresas', icon: 'apartment' },
     { id: 'auditoria', label: 'Auditoria', icon: 'history' },
     { id: 'config', label: 'Configurações', icon: 'settings' },
   ];
@@ -390,6 +492,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     denuncias: 'Gestão de denúncias',
     relatorios: 'Relatórios e indicadores',
     usuarios: 'Utilizadores e permissões',
+    empresas: 'Empresas',
     auditoria: 'Registo de auditoria',
     config: 'Configurações do sistema',
   };
@@ -432,7 +535,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           <div className="border-t border-white/10 p-3">
             <button
               type="button"
-              onClick={onLogout}
+              onClick={() => setShowLogoutConfirm(true)}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-rose-300 hover:bg-rose-500/10"
             >
               <span className="material-symbols-outlined text-[20px]">logout</span>
@@ -457,8 +560,8 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           </div>
           <div className="flex items-center gap-3">
             <button type="button" onClick={exportCsv} className="btn-secondary !py-2 text-xs">
-              <span className="material-symbols-outlined text-[16px]">download</span>
-              Exportar
+              <span className="material-symbols-outlined text-[16px]">table_view</span>
+              Exportar Excel
             </button>
             <div className="hidden items-center gap-2 sm:flex">
               <div className="text-right">
@@ -471,10 +574,10 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   setActiveSection('config');
                   setConfigTab('perfil');
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-bold text-white"
+                className="rounded-full ring-2 ring-slate-100 transition hover:ring-emerald-200"
                 title="Abrir perfil"
               >
-                {profile.avatarInitials || 'AD'}
+                <img src="/admin-avatar.svg" alt="Perfil do administrador" className="h-9 w-9 rounded-full object-cover" />
               </button>
             </div>
           </div>
@@ -486,22 +589,51 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             <div className="space-y-6 animate-in">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                  { label: 'Total de denúncias', value: reports.length, icon: 'database', tone: 'bg-slate-100 text-primary' },
-                  { label: 'Aguardam triagem', value: stats.pending, icon: 'mark_email_unread', tone: 'bg-amber-50 text-amber-700' },
-                  { label: 'Taxa de conclusão', value: `${stats.resolvedRate}%`, icon: 'verified', tone: 'bg-emerald-50 text-emerald-700' },
-                  { label: 'Prioridade alta/crítica', value: stats.critical, icon: 'priority_high', tone: 'bg-rose-50 text-rose-700' },
+                  {
+                    label: 'Total de denúncias',
+                    value: reports.length,
+                    icon: 'database',
+                    tone: 'bg-slate-100 text-primary',
+                    onClick: () => { setStatusFilter('all'); setCategoryFilter('all'); setTypeFilter('all'); setActiveSection('denuncias'); },
+                  },
+                  {
+                    label: 'Aguardam triagem',
+                    value: stats.pending,
+                    icon: 'mark_email_unread',
+                    tone: 'bg-amber-50 text-amber-700',
+                    onClick: () => { setStatusFilter('Recebida'); setCategoryFilter('all'); setTypeFilter('all'); setActiveSection('denuncias'); },
+                  },
+                  {
+                    label: 'Taxa de conclusão',
+                    value: `${stats.resolvedRate}%`,
+                    icon: 'verified',
+                    tone: 'bg-emerald-50 text-emerald-700',
+                    onClick: () => { setStatusFilter('Concluída'); setCategoryFilter('all'); setTypeFilter('all'); setActiveSection('denuncias'); },
+                  },
+                  {
+                    label: 'Prioridade alta/crítica',
+                    value: stats.critical,
+                    icon: 'priority_high',
+                    tone: 'bg-rose-50 text-rose-700',
+                    onClick: () => { setStatusFilter('all'); setCategoryFilter('all'); setTypeFilter('all'); setActiveSection('denuncias'); },
+                  },
                 ].map((k) => (
-                  <div key={k.label} className="page-card p-5">
+                  <button
+                    key={k.label}
+                    type="button"
+                    onClick={k.onClick}
+                    className="page-card p-5 text-left transition hover:-translate-y-0.5 hover:shadow-card"
+                  >
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="text-xs font-medium text-slate-400">{k.label}</p>
                         <p className="mt-2 text-3xl font-bold text-primary">{k.value}</p>
                       </div>
                       <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${k.tone}`}>
-                        <span className="material-symbols-outlined">{k.icon}</span>
+                        <span className="material-symbols-outlined" aria-hidden="true">{k.icon}</span>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
 
@@ -515,26 +647,51 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                 </div>
                 <div className="page-card p-5">
                   <h3 className="mb-4 font-bold text-primary">Por estado</h3>
-                  <DonutChart data={stats.byStatus} size={150} />
+                  <DonutChart
+                    data={stats.byStatus}
+                    size={150}
+                    onSelect={(label) => {
+                      setStatusFilter(label as Report['status']);
+                      setActiveSection('denuncias');
+                    }}
+                  />
                 </div>
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="page-card p-5">
                   <h3 className="mb-4 font-bold text-primary">Por categoria</h3>
-                  <HorizontalBars data={stats.byCategory.slice(0, 6)} />
+                  <HorizontalBars
+                    data={stats.byCategory.slice(0, 6)}
+                    onSelect={(label) => {
+                      setCategoryFilter(label);
+                      setActiveSection('denuncias');
+                    }}
+                  />
                 </div>
                 <div className="page-card p-5">
                   <h3 className="mb-4 font-bold text-primary">Por tipo de denúncia</h3>
-                  <DonutChart data={stats.byType} size={140} />
+                  <DonutChart
+                    data={stats.byType}
+                    size={140}
+                    onSelect={(label) => {
+                      const found = REPORT_TYPES.find((t) => t.title.replace('Denúncia ', '') === label);
+                      setTypeFilter(found?.id || 'all');
+                      setActiveSection('denuncias');
+                    }}
+                  />
                 </div>
               </div>
 
               <div className="grid gap-4 md:grid-cols-3">
-                <div className="page-card p-5">
+                <button
+                  type="button"
+                  onClick={() => { setTypeFilter('anonymous'); setStatusFilter('all'); setCategoryFilter('all'); setActiveSection('denuncias'); }}
+                  className="page-card p-5 text-left transition hover:-translate-y-0.5 hover:shadow-card"
+                >
                   <p className="text-xs text-slate-400">Anónimas</p>
                   <p className="mt-1 text-2xl font-bold text-primary">{stats.anonymous}</p>
-                </div>
+                </button>
                 <div className="page-card p-5">
                   <p className="text-xs text-slate-400">Com evidências</p>
                   <p className="mt-1 text-2xl font-bold text-primary">{stats.withEvidence}</p>
@@ -613,7 +770,10 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   </select>
                   <div className="flex items-center gap-2 md:col-span-2">
                     <span className="text-xs text-slate-400">{filteredReports.length} resultado(s)</span>
-                    <button type="button" onClick={exportCsv} className="btn-secondary ml-auto !py-2 text-xs">Exportar filtrados</button>
+                    <button type="button" onClick={exportCsv} className="btn-secondary ml-auto !py-2 text-xs">
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">table_view</span>
+                      Exportar Excel
+                    </button>
                   </div>
                 </div>
               </div>
@@ -638,7 +798,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                           <td className="px-4 py-3 font-mono text-xs font-semibold text-primary">{r.protocol}</td>
                           <td className="max-w-[220px] truncate px-4 py-3">{r.description}</td>
                           <td className="px-4 py-3">{r.category}</td>
-                          <td className="px-4 py-3 capitalize text-slate-500">{r.reportType}</td>
+                          <td className="px-4 py-3 text-slate-500">{typeLabel(r.reportType)}</td>
                           <td className="px-4 py-3">
                             <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${priorityColors[r.priority || 'media']}`}>
                               {r.priority || 'media'}
@@ -692,7 +852,14 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="page-card p-5">
                   <h3 className="mb-4 font-bold text-primary">Pipeline de estados</h3>
-                  <BarChart data={stats.byStatus} height={200} />
+                  <BarChart
+                    data={stats.byStatus}
+                    height={200}
+                    onSelect={(label) => {
+                      setStatusFilter(label as Report['status']);
+                      setActiveSection('denuncias');
+                    }}
+                  />
                 </div>
                 <div className="page-card p-5">
                   <h3 className="mb-4 font-bold text-primary">Distribuição por categoria</h3>
@@ -701,11 +868,22 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                       ...c,
                       color: ['#1a293c', '#059669', '#0ea5e9', '#6366f1', '#f59e0b', '#ef4444', '#64748b', '#14b8a6'][i % 8],
                     }))}
+                    onSelect={(label) => {
+                      setCategoryFilter(label);
+                      setActiveSection('denuncias');
+                    }}
                   />
                 </div>
                 <div className="page-card p-5">
-                  <h3 className="mb-4 font-bold text-primary">Tipologia de denuncia</h3>
-                  <DonutChart data={stats.byType} />
+                  <h3 className="mb-4 font-bold text-primary">Tipologia de denúncia</h3>
+                  <DonutChart
+                    data={stats.byType}
+                    onSelect={(label) => {
+                      const found = REPORT_TYPES.find((t) => t.title.replace('Denúncia ', '') === label);
+                      setTypeFilter(found?.id || 'all');
+                      setActiveSection('denuncias');
+                    }}
+                  />
                 </div>
                 <div className="page-card p-5">
                   <h3 className="mb-4 font-bold text-primary">Actividade semanal</h3>
@@ -798,33 +976,96 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             </div>
           )}
 
+          {/* EMPRESAS */}
+          {activeSection === 'empresas' && (
+            <div className="flex min-h-[420px] items-center justify-center animate-in">
+              <div className="page-card max-w-lg p-10 text-center">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-100 text-primary">
+                  <span className="material-symbols-outlined text-[42px]" aria-hidden="true">settings</span>
+                </div>
+                <p className="mt-6 inline-flex rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                  Brevemente
+                </p>
+                <h3 className="mt-4 text-2xl font-bold text-primary">Módulo Empresas</h3>
+                <p className="mt-3 text-sm leading-relaxed text-slate-500">
+                  Este módulo está a ser desenvolvido para apoiar a gestão de instituições e organizações no Canal de Ética.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* AUDITORIA */}
           {activeSection === 'auditoria' && (
-            <div className="space-y-4 animate-in">
-              <div className="flex justify-end">
-                <button type="button" onClick={exportAuditCsv} className="btn-secondary !py-2 text-xs">
-                  Exportar auditoria
-                </button>
+            <div className="space-y-5 animate-in">
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="rounded-xl bg-primary p-5 text-white shadow-sm">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-white/55">Eventos registados</p>
+                  <p className="mt-2 text-3xl font-bold">{audit.length}</p>
+                  <p className="mt-1 text-xs text-white/60">Rastreabilidade das ações no sistema</p>
+                </div>
+                <div className="page-card p-5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Último evento</p>
+                  <p className="mt-2 text-sm font-semibold text-primary">
+                    {audit[0] ? new Date(audit[0].createdAt).toLocaleString('pt-PT') : '—'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">{audit[0]?.action || 'Sem atividade'}</p>
+                </div>
+                <div className="page-card p-5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Exportação</p>
+                  <p className="mt-2 text-sm text-slate-600">Registo completo para auditoria e conformidade.</p>
+                  <button type="button" onClick={exportAuditCsv} className="btn-secondary mt-3 !min-h-[40px] !py-2 text-xs">
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                    Exportar auditoria
+                  </button>
+                </div>
               </div>
-              <div className="page-card divide-y divide-slate-100">
-                {audit.length === 0 && <p className="p-8 text-center text-slate-400">Sem eventos registados</p>}
-                {audit.map((e) => (
-                  <div key={e.id} className="flex items-start gap-4 px-5 py-4">
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-primary">
-                      <span className="material-symbols-outlined text-[18px]">history</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-primary">{e.action}</p>
-                        {e.protocol && <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px]">{e.protocol}</span>}
-                      </div>
-                      <p className="mt-0.5 text-sm text-slate-500">{e.detail}</p>
-                      <p className="mt-1 text-[11px] text-slate-400">
-                        {e.actor} · {new Date(e.createdAt).toLocaleString('pt-PT')}
-                      </p>
-                    </div>
+
+              <div className="page-card overflow-hidden">
+                <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary" aria-hidden="true">policy</span>
+                    <h3 className="font-bold text-primary">Linha temporal de auditoria</h3>
                   </div>
-                ))}
+                  <p className="mt-1 text-xs text-slate-500">Histórico de ações administrativas, alterações de estado e comunicações.</p>
+                </div>
+
+                <div className="bg-slate-50/50 p-4 md:p-5">
+                  {audit.length === 0 && (
+                    <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-400">
+                      Sem eventos registados
+                    </p>
+                  )}
+                  <div className="space-y-3">
+                    {audit.map((e, idx) => (
+                      <div key={e.id} className="relative flex gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <div className="flex flex-col items-center">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">shield</span>
+                          </div>
+                          {idx < audit.length - 1 && <div className="mt-2 h-full w-px bg-slate-200" aria-hidden="true" />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-semibold text-primary">{e.action}</p>
+                            {e.protocol && (
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-600">
+                                {e.protocol}
+                              </span>
+                            )}
+                            <span className="ml-auto text-[11px] text-slate-400">
+                              {new Date(e.createdAt).toLocaleString('pt-PT')}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-sm leading-relaxed text-slate-600">{e.detail}</p>
+                          <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+                            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">person</span>
+                            {e.actor}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -866,9 +1107,11 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               {configTab === 'perfil' && (
                 <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
                   <div className="page-card p-6 text-center">
-                    <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-primary text-2xl font-bold text-white">
-                      {profile.avatarInitials || 'AD'}
-                    </div>
+                    <img
+                      src="/admin-avatar.svg"
+                      alt="Avatar do administrador"
+                      className="mx-auto h-24 w-24 rounded-full object-cover ring-4 ring-slate-100 shadow-sm"
+                    />
                     <h3 className="mt-4 text-lg font-bold text-primary">{profile.fullName}</h3>
                     <p className="text-sm text-slate-500">{profile.jobTitle}</p>
                     <p className="mt-1 text-xs text-slate-400">{profile.department}</p>
@@ -1006,7 +1249,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         ['requireEvidence', 'Exigir evidência', 'Obrigar anexo no formulário de denúncia'],
                       ] as const
                     ).map(([key, title, desc]) => (
-                      <div key={key} className="flex items-center justify-between gap-4 px-5 py-4">
+                      <div key={key} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="font-semibold text-primary">{title}</p>
                           <p className="text-xs text-slate-400">{desc}</p>
@@ -1046,7 +1289,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         ['dailyDigest', 'Resumo diário', 'Enviar digest diário à equipa'],
                       ] as const
                     ).map(([key, title, desc]) => (
-                      <div key={key} className="flex items-center justify-between gap-4 px-5 py-4">
+                      <div key={key} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="font-semibold text-primary">{title}</p>
                           <p className="text-xs text-slate-400">{desc}</p>
@@ -1070,7 +1313,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         ['maskReporterData', 'Mascarar identidade', 'Ocultar dados do denunciante em listagens'],
                       ] as const
                     ).map(([key, title, desc]) => (
-                      <div key={key} className="flex items-center justify-between gap-4 px-5 py-4">
+                      <div key={key} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="font-semibold text-primary">{title}</p>
                           <p className="text-xs text-slate-400">{desc}</p>
@@ -1078,7 +1321,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         <Toggle checked={!!settings[key]} onChange={() => setSettings((s) => ({ ...s, [key]: !s[key] }))} />
                       </div>
                     ))}
-                    <div className="flex items-center justify-between gap-4 px-5 py-4">
+                    <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="font-semibold text-primary">Timeout de sessão (minutos)</p>
                         <p className="text-xs text-slate-400">Encerrar sessão após inactividade</p>
@@ -1087,7 +1330,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         type="number"
                         min={5}
                         max={480}
-                        className="fluent-input w-28"
+                        className="fluent-input w-full sm:w-28"
                         value={settings.sessionTimeoutMin}
                         onChange={(e) => setSettings((s) => ({ ...s, sessionTimeoutMin: Number(e.target.value) || 60 }))}
                       />
@@ -1107,7 +1350,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         ['exportWatermark', 'Marca de água em exportações', 'Identificar ficheiros exportados'],
                       ] as const
                     ).map(([key, title, desc]) => (
-                      <div key={key} className="flex items-center justify-between gap-4 px-5 py-4">
+                      <div key={key} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="font-semibold text-primary">{title}</p>
                           <p className="text-xs text-slate-400">{desc}</p>
@@ -1115,7 +1358,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         <Toggle checked={!!settings[key]} onChange={() => setSettings((s) => ({ ...s, [key]: !s[key] }))} />
                       </div>
                     ))}
-                    <div className="flex items-center justify-between gap-4 px-5 py-4">
+                    <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="font-semibold text-primary">Retenção de dados (dias)</p>
                         <p className="text-xs text-slate-400">Tempo de conservação dos registos</p>
@@ -1124,7 +1367,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                         type="number"
                         min={30}
                         max={3650}
-                        className="fluent-input w-28"
+                        className="fluent-input w-full sm:w-28"
                         value={settings.dataRetentionDays}
                         onChange={(e) => setSettings((s) => ({ ...s, dataRetentionDays: Number(e.target.value) || 365 }))}
                       />
@@ -1134,8 +1377,8 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                     <h4 className="font-bold text-primary">Acções de dados</h4>
                     <p className="mt-1 text-sm text-slate-500">Exportações e manutenção da base local de demonstração.</p>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" onClick={exportCsv} className="btn-secondary !py-2">Exportar denúncias CSV</button>
-                      <button type="button" onClick={exportAuditCsv} className="btn-secondary !py-2">Exportar auditoria CSV</button>
+                      <button type="button" onClick={exportCsv} className="btn-secondary !py-2">Exportar denúncias Excel</button>
+                      <button type="button" onClick={exportAuditCsv} className="btn-secondary !py-2">Exportar auditoria Excel</button>
                       <button
                         type="button"
                         onClick={() => {
@@ -1177,7 +1420,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   </div>
                   <h3 className="text-xl font-bold text-primary">{selectedReport.description}</h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    {selectedReport.category} · {selectedReport.reportType} · {new Date(selectedReport.createdAt).toLocaleString('pt-PT')}
+                    {selectedReport.category} · {typeLabel(selectedReport.reportType)} · {new Date(selectedReport.createdAt).toLocaleString('pt-PT')}
                   </p>
                 </div>
                 <button type="button" onClick={() => setSelectedReport(null)} className="rounded-lg p-2 hover:bg-slate-100">
@@ -1232,11 +1475,13 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                     <p className="mt-1 text-sm text-slate-700">{selectedReport.involved}</p>
                   </div>
                 )}
-                {(selectedReport.reporterName || selectedReport.reporterContact) && (
+                {(selectedReport.reporterName || selectedReport.reporterContact) && selectedReport.reportType !== 'anonymous' && (
                   <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-                    <p className="font-semibold">Identidade (protegida)</p>
-                    <p className="mt-1">{selectedReport.reporterName}</p>
-                    <p>{selectedReport.reporterContact}</p>
+                    <p className="font-semibold">
+                      {selectedReport.reportType === 'confidential' ? 'Identidade (confidencial)' : 'Identidade do denunciante'}
+                    </p>
+                    {selectedReport.reporterName && <p className="mt-1">{selectedReport.reporterName}</p>}
+                    {selectedReport.reporterContact && <p>{selectedReport.reporterContact}</p>}
                   </div>
                 )}
                 {selectedReport.evidence && selectedReport.evidence.startsWith('data:image') && (
@@ -1303,6 +1548,41 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showLogoutConfirm && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+                <span className="material-symbols-outlined">logout</span>
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-primary">Terminar sessão</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                  Tem a certeza que pretende sair do painel de administração?
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(false)}
+                className="btn-secondary w-full sm:w-auto"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-rose-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-700 sm:w-auto"
+              >
+                <span className="material-symbols-outlined text-[18px]">logout</span>
+                Terminar sessão
+              </button>
             </div>
           </div>
         </div>

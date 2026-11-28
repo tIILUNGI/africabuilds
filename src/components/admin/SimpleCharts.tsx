@@ -1,115 +1,159 @@
 import React from 'react';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  ArcElement,
+  PointElement,
+  LineElement,
+  Tooltip,
+  Legend,
+  type ChartOptions,
+  type ChartData,
+} from 'chart.js';
+import { Bar, Doughnut, Line } from 'react-chartjs-2';
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, PointElement, LineElement, Tooltip, Legend);
+
+type Datum = { label: string; value: number; color?: string };
+
+const palette = ['#1a293c', '#059669', '#0ea5e9', '#6366f1', '#f59e0b', '#ef4444', '#64748b', '#14b8a6'];
 
 export const BarChart: React.FC<{
-  data: { label: string; value: number; color?: string }[];
+  data: Datum[];
   height?: number;
-}> = ({ data, height = 180 }) => {
-  const max = Math.max(...data.map((d) => d.value), 1);
+  horizontal?: boolean;
+  onSelect?: (label: string) => void;
+}> = ({ data, height = 180, horizontal = false, onSelect }) => {
+  const chartData: ChartData<'bar'> = {
+    labels: data.map((d) => d.label),
+    datasets: [
+      {
+        data: data.map((d) => d.value),
+        backgroundColor: data.map((d, i) => d.color || palette[i % palette.length]),
+        borderRadius: 6,
+        borderSkipped: false,
+        maxBarThickness: 42,
+      },
+    ],
+  };
+
+  const options: ChartOptions<'bar'> = {
+    indexAxis: horizontal ? 'y' : 'x',
+    responsive: true,
+    maintainAspectRatio: false,
+    onClick: (_, elements) => {
+      const idx = elements[0]?.index;
+      if (idx !== undefined && onSelect) onSelect(data[idx].label);
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a293c',
+        padding: 10,
+        cornerRadius: 8,
+        titleFont: { size: 12 },
+        bodyFont: { size: 12, weight: 'bold' },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: horizontal, color: 'rgba(148,163,184,0.12)' },
+        ticks: { font: { size: 11 }, color: '#64748b' },
+        border: { display: false },
+      },
+      y: {
+        beginAtZero: true,
+        grid: { display: !horizontal, color: 'rgba(148,163,184,0.12)' },
+        ticks: { font: { size: 11 }, color: '#64748b', precision: 0 },
+        border: { display: false },
+      },
+    },
+  };
+
   return (
-    <div className="flex h-full items-end gap-2" style={{ height }}>
-      {data.map((d) => (
-        <div key={d.label} className="flex flex-1 flex-col items-center gap-2">
-          <span className="text-[11px] font-semibold text-slate-600">{d.value}</span>
-          <div className="flex w-full flex-1 items-end">
-            <div
-              className="w-full rounded-t-md transition-all"
-              style={{
-                height: `${(d.value / max) * 100}%`,
-                backgroundColor: d.color || '#1a293c',
-                minHeight: d.value > 0 ? 6 : 0,
-              }}
-            />
-          </div>
-          <span className="max-w-full truncate text-center text-[10px] font-medium text-slate-400" title={d.label}>
-            {d.label}
-          </span>
-        </div>
-      ))}
+    <div style={{ height }} className="w-full">
+      <Bar data={chartData} options={options} />
     </div>
   );
 };
 
 export const HorizontalBars: React.FC<{
-  data: { label: string; value: number; color?: string }[];
-}> = ({ data }) => {
-  const max = Math.max(...data.map((d) => d.value), 1);
-  return (
-    <div className="space-y-3">
-      {data.map((d) => (
-        <div key={d.label}>
-          <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="font-medium text-slate-600">{d.label}</span>
-            <span className="font-bold text-primary">{d.value}</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full transition-all"
-              style={{
-                width: `${(d.value / max) * 100}%`,
-                backgroundColor: d.color || '#059669',
-              }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  data: Datum[];
+  onSelect?: (label: string) => void;
+}> = ({ data, onSelect }) => {
+  const height = Math.max(180, data.length * 44);
+  return <BarChart data={data} height={height} horizontal onSelect={onSelect} />;
 };
 
 export const DonutChart: React.FC<{
   data: { label: string; value: number; color: string }[];
   size?: number;
-}> = ({ data, size = 160 }) => {
-  const total = data.reduce((s, d) => s + d.value, 0) || 1;
-  const r = size / 2 - 12;
-  const c = 2 * Math.PI * r;
-  let offset = 0;
+  onSelect?: (label: string) => void;
+}> = ({ data, size = 160, onSelect }) => {
+  const total = data.reduce((s, d) => s + d.value, 0);
+  const chartData: ChartData<'doughnut'> = {
+    labels: data.map((d) => d.label),
+    datasets: [
+      {
+        data: data.map((d) => d.value),
+        backgroundColor: data.map((d) => d.color),
+        borderWidth: 2,
+        borderColor: '#ffffff',
+        hoverOffset: 6,
+      },
+    ],
+  };
+
+  const options: ChartOptions<'doughnut'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    onClick: (_, elements) => {
+      const idx = elements[0]?.index;
+      if (idx !== undefined && onSelect) onSelect(data[idx].label);
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a293c',
+        padding: 10,
+        cornerRadius: 8,
+        callbacks: {
+          label: (ctx) => {
+            const v = Number(ctx.raw || 0);
+            const pct = total ? Math.round((v / total) * 100) : 0;
+            return ` ${v} (${pct}%)`;
+          },
+        },
+      },
+    },
+  };
 
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-      <svg width={size} height={size} className="shrink-0 -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f1f5f9" strokeWidth="18" />
-        {data.map((d) => {
-          const len = (d.value / total) * c;
-          const el = (
-            <circle
-              key={d.label}
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              fill="none"
-              stroke={d.color}
-              strokeWidth="18"
-              strokeDasharray={`${len} ${c - len}`}
-              strokeDashoffset={-offset}
-              strokeLinecap="butt"
-            />
-          );
-          offset += len;
-          return el;
-        })}
-        <text
-          x={size / 2}
-          y={size / 2}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          className="rotate-90 fill-slate-800 text-xl font-bold"
-          style={{ transformOrigin: 'center', transform: 'rotate(90deg)' }}
-          fill="#1a293c"
-          fontSize="22"
-          fontWeight="700"
-        >
-          {total}
-        </text>
-      </svg>
+      <div className="relative shrink-0" style={{ width: size, height: size }}>
+        <Doughnut data={chartData} options={options} />
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-2xl font-bold text-primary">{total}</span>
+          <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total</span>
+        </div>
+      </div>
       <ul className="space-y-2">
         {data.map((d) => (
-          <li key={d.label} className="flex items-center gap-2 text-xs text-slate-600">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />
-            <span className="font-medium">{d.label}</span>
-            <span className="text-slate-400">
-              {d.value} ({Math.round((d.value / total) * 100)}%)
-            </span>
+          <li key={d.label}>
+            <button
+              type="button"
+              onClick={() => onSelect?.(d.label)}
+              className="flex items-center gap-2 text-left text-xs text-slate-600 hover:text-primary"
+            >
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />
+              <span className="font-medium">{d.label}</span>
+              <span className="text-slate-400">
+                {d.value} ({total ? Math.round((d.value / total) * 100) : 0}%)
+              </span>
+            </button>
           </li>
         ))}
       </ul>
@@ -121,20 +165,35 @@ export const SparkTrend: React.FC<{ values: number[]; color?: string }> = ({
   values,
   color = '#059669',
 }) => {
-  const max = Math.max(...values, 1);
-  const w = 120;
-  const h = 36;
-  const points = values
-    .map((v, i) => {
-      const x = (i / Math.max(values.length - 1, 1)) * w;
-      const y = h - (v / max) * (h - 4);
-      return `${x},${y}`;
-    })
-    .join(' ');
+  const data: ChartData<'line'> = {
+    labels: values.map((_, i) => `${i + 1}`),
+    datasets: [
+      {
+        data: values,
+        borderColor: color,
+        backgroundColor: 'rgba(5,150,105,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 3,
+        borderWidth: 2,
+      },
+    ],
+  };
+
+  const options: ChartOptions<'line'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { enabled: true } },
+    scales: {
+      x: { display: false },
+      y: { display: false, beginAtZero: true },
+    },
+  };
 
   return (
-    <svg width={w} height={h} className="overflow-visible">
-      <polyline fill="none" stroke={color} strokeWidth="2" points={points} />
-    </svg>
+    <div className="h-9 w-28">
+      <Line data={data} options={options} />
+    </div>
   );
 };

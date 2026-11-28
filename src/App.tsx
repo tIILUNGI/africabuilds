@@ -10,15 +10,20 @@ import CodeOfEthics from './components/pages/CodeOfEthics'
 import { type User } from './utils/reportsStore'
 import './index.css'
 
+export type Lang = 'pt' | 'en'
+
 type PublicNavProps = {
   onNavigate: (page: string) => void
   user?: User | null
   onLogout?: () => void
+  lang: Lang
+  onLangChange: (lang: Lang) => void
 }
 
 function App() {
   const [currentPage, setCurrentPage] = useState('landing')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [lang, setLang] = useState<Lang>('pt')
 
   const handleNavigate = (page: string) => {
     if (page === 'track-report' && currentUser?.role === 'user') {
@@ -45,6 +50,8 @@ function App() {
     onNavigate: handleNavigate,
     user: currentUser,
     onLogout: handleLogout,
+    lang,
+    onLangChange: setLang,
   }
 
   const renderPage = () => {
