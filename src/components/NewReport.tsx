@@ -189,7 +189,7 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
                 <div className="space-y-4">
                   <div>
                     <h2 className="text-lg font-bold text-primary sm:text-xl">Como pretende denunciar?</h2>
-                    <p className="mt-1 text-xs text-slate-500 sm:text-sm">Escolha o nível de identificação. Pode alterar apenas neste passo.</p>
+                    <p className="mt-1 text-xs text-slate-500 sm:text-sm">Escolha o tipo de denúncia. Cada opção tem o seu próprio fluxo.</p>
                   </div>
                   <div className="grid gap-2.5">
                     {REPORT_TYPES.map((type) => (
@@ -200,6 +200,10 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
                         onClick={() => {
                           setReportType(type.id);
                           setStep1Error('');
+                          if (type.id === 'anonymous') {
+                            setReporterName('');
+                            setReporterContact('');
+                          }
                         }}
                         className={`flex items-start gap-3 rounded-lg border p-3 text-left transition sm:p-4 ${
                           reportType === type.id
@@ -222,44 +226,52 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
                     ))}
                   </div>
 
+                  {reportType === 'anonymous' && (
+                    <div className="rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2.5 text-xs leading-relaxed text-emerald-900">
+                      Não será solicitada identificação. O acompanhamento será feito apenas com o código de protocolo.
+                    </div>
+                  )}
+
                   {needsIdentity && (
-                    <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4 md:grid-cols-2">
-                      <div className="space-y-1">
-                        <label htmlFor="reporter-name" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:text-[11px]">Nome completo</label>
-                        <input
-                          id="reporter-name"
-                          type="text"
-                          value={reporterName}
-                          onChange={(e) => {
-                            setReporterName(e.target.value);
-                            if (step1Error) setStep1Error('');
-                          }}
-                          className="fluent-input !py-2.5"
-                          placeholder="O seu nome"
-                          autoComplete="name"
-                          required
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label htmlFor="reporter-contact" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:text-[11px]">Contacto (e-mail ou telefone)</label>
-                        <input
-                          id="reporter-contact"
-                          type="text"
-                          value={reporterContact}
-                          onChange={(e) => {
-                            setReporterContact(e.target.value);
-                            if (step1Error) setStep1Error('');
-                          }}
-                          className="fluent-input !py-2.5"
-                          placeholder="email@exemplo.com ou +244..."
-                          autoComplete="email"
-                          required
-                        />
-                        {reportType === 'confidential' && (
-                          <p className="text-xs leading-relaxed text-slate-500">
-                            Estes dados ficam protegidos e só são acessíveis à unidade de ética.
-                          </p>
-                        )}
+                    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                      <p className="text-xs leading-relaxed text-slate-600">
+                        {reportType === 'identified'
+                          ? 'A sua identidade ficará associada ao processo.'
+                          : 'A sua identidade será conhecida apenas pela unidade de ética e tratada com confidencialidade.'}
+                      </p>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div className="space-y-1">
+                          <label htmlFor="reporter-name" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:text-[11px]">Nome completo</label>
+                          <input
+                            id="reporter-name"
+                            type="text"
+                            value={reporterName}
+                            onChange={(e) => {
+                              setReporterName(e.target.value);
+                              if (step1Error) setStep1Error('');
+                            }}
+                            className="fluent-input !py-2.5"
+                            placeholder="O seu nome"
+                            autoComplete="name"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="reporter-contact" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:text-[11px]">Contacto (e-mail ou telefone)</label>
+                          <input
+                            id="reporter-contact"
+                            type="text"
+                            value={reporterContact}
+                            onChange={(e) => {
+                              setReporterContact(e.target.value);
+                              if (step1Error) setStep1Error('');
+                            }}
+                            className="fluent-input !py-2.5"
+                            placeholder="email@exemplo.com ou +244..."
+                            autoComplete="email"
+                            required
+                          />
+                        </div>
                       </div>
                     </div>
                   )}
