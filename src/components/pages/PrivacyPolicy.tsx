@@ -1,0 +1,80 @@
+import React from 'react';
+import { type User } from '../../utils/reportsStore';
+import PublicPageShell from '../layout/PublicPageShell';
+
+interface PageProps {
+  onNavigate: (page: string) => void;
+  user?: User | null;
+  onLogout?: () => void;
+}
+
+const PrivacyPolicy: React.FC<PageProps> = ({ onNavigate, user, onLogout }) => {
+  const sections = [
+    {
+      title: '1. Finalidade',
+      body: 'Os dados submetidos destinam-se à recepção, triagem, investigação e arquivo de denúncias de irregularidades, com protecção do denunciante.',
+    },
+    {
+      title: '2. Anonimato',
+      body: 'Pode denunciar sem se identificar. Se criar conta, o e-mail e o nome servem apenas para gerir as suas denúncias. A conta nunca é obrigatória para denunciar.',
+    },
+    {
+      title: '3. Dados recolhidos',
+      body: 'Podem ser tratados: descrição dos factos, categoria, nomes de envolvidos indicados por si, ficheiros de evidência, mensagens do protocolo e, se aplicável, dados de conta. O sistema não rastreia a origem digital do denunciante anónimo.',
+    },
+    {
+      title: '4. Segurança',
+      body: 'Adoptamos medidas técnicas e organizativas adequadas, incluindo controlo de acesso por perfil e armazenamento controlado.',
+    },
+    {
+      title: '5. Conservação',
+      body: 'Os registos são conservados pelo tempo necessário à investigação, obrigações legais e auditoria. A política de retenção pode ser definida pela entidade gestora.',
+    },
+    {
+      title: '6. Acesso',
+      body: 'Apenas pessoal autorizado da unidade de ética acede aos conteúdos. Não comercializamos dados. Partilhas com autoridades ocorrem apenas quando legalmente exigidas ou no âmbito da investigação.',
+    },
+    {
+      title: '7. Direitos',
+      body: 'Com identificação voluntária, pode pedir correcção dos dados da conta. Em denúncias anónimas, o acompanhamento faz-se via protocolo.',
+    },
+    {
+      title: '8. Responsabilidade',
+      body: 'O denunciante compromete-se a prestar informações de boa-fé. Factos falsos com intenção de prejudicar terceiros podem ter consequências legais.',
+    },
+  ];
+
+  return (
+    <PublicPageShell onNavigate={onNavigate} user={user} onLogout={onLogout} activePage="privacy">
+      <div className="border-b border-fluent-border bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-10 md:px-6 md:py-14">
+          <h1 className="text-3xl font-semibold text-primary">Termos de Privacidade</h1>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-slate-600">
+            Como o Canal de Ética trata informações no âmbito de denúncias confidenciais. Actualização: Março de 2026.
+          </p>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-3xl px-5 py-10 md:px-6 md:py-14">
+        <div className="space-y-7">
+          {sections.map((s) => (
+            <section key={s.title} className="border-b border-fluent-border pb-7 last:border-0">
+              <h2 className="text-base font-semibold text-primary">{s.title}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.body}</p>
+            </section>
+          ))}
+        </div>
+
+        <div className="mt-8 rounded-xl border border-fluent-border bg-fluent-gray p-5 text-sm text-slate-600">
+          Ao utilizar o portal, declara ter lido estes termos. Consulte também o{' '}
+          <button type="button" onClick={() => onNavigate('code-of-ethics')} className="font-semibold text-ms-blue hover:underline">
+            Código de Ética
+          </button>
+          .
+        </div>
+      </div>
+    </PublicPageShell>
+  );
+};
+
+export default PrivacyPolicy;

@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8" />
+<title>Canal de Ética — Descrição Técnica</title>
+<style>
+  :root {
+    --ink: #16232f;
+    --navy: #1a293c;
+    --green: #059669;
+    --line: #d9dee3;
+    --soft: #f4f6f7;
+    --muted: #5b6b7a;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    font-size: 10.5pt;
+    line-height: 1.55;
+    background: #fff;
+  }
+  .page { max-width: 190mm; margin: 0 auto; padding: 0 0 10mm; }
+
+  /* ---------- capa ---------- */
+  .cover {
+    min-height: 250mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22mm 0 8mm;
+    border-top: 6px solid var(--navy);
+  }
+  .cover .brand { display: flex; align-items: center; gap: 14px; }
+  .cover img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+  .cover .brand p { margin: 0; font-weight: 700; letter-spacing: .02em; }
+  .cover .brand span { display: block; font-size: 9pt; font-weight: 400; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+  .cover h1 {
+    font-size: 34pt; line-height: 1.05; margin: 0 0 6mm; letter-spacing: -.02em; color: var(--navy);
+  }
+  .cover h1 em { font-style: normal; color: var(--green); }
+  .cover .lead { font-size: 13pt; color: var(--muted); max-width: 150mm; margin: 0; }
+  .cover .meta {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 10mm;
+    border-top: 1px solid var(--line); padding-top: 6mm; font-size: 9.5pt;
+  }
+  .cover .meta dt { color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-size: 7.5pt; margin-bottom: 1mm; }
+  .cover .meta dd { margin: 0; font-weight: 600; }
+  .tagline { color: var(--green); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; font-size: 8.5pt; }
+
+  /* ---------- estrutura ---------- */
+  h2 {
+    font-size: 15pt; color: var(--navy); margin: 0 0 4mm;
+    padding-bottom: 2.5mm; border-bottom: 2px solid var(--green);
+    break-after: avoid;
+  }
+  h3 { font-size: 11pt; color: var(--navy); margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3.5mm; padding-left: 5mm; }
+  li { margin-bottom: 1.5mm; }
+  section { break-inside: auto; padding-top: 2mm; }
+  section.newpage { break-before: page; }
+  .keep { break-inside: avoid; }
+  small { color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 2.2mm 2.6mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); color: var(--navy); font-size: 8.5pt; text-transform: uppercase; letter-spacing: .06em; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; background: var(--soft); padding: .3mm 1.2mm; border-radius: 2px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .card { border: 1px solid var(--line); border-radius: 3mm; padding: 4mm 4.5mm; break-inside: avoid; }
+  .card h4 { margin: 0 0 2mm; font-size: 10pt; color: var(--navy); }
+  .card p { margin: 0; font-size: 9.5pt; color: var(--muted); }
+
+  .flow { display: flex; flex-wrap: wrap; gap: 2mm; margin: 2mm 0 4mm; }
+  .flow span {
+    border: 1px solid var(--line); border-radius: 2mm; padding: 1.5mm 3mm;
+    font-size: 8.8pt; font-weight: 600; color: var(--navy); background: #fff;
+  }
+  .flow span.on { border-color: var(--green); color: var(--green); }
+
+  .check { list-style: none; padding: 0; columns: 2; column-gap: 8mm; font-size: 9.5pt; }
+  .check li { break-inside: avoid; margin-bottom: 1.8mm; padding-left: 5mm; position: relative; }
+  .check li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+  .warn { list-style: none; padding: 0; font-size: 9.5pt; }
+  .warn li { padding-left: 5mm; position: relative; margin-bottom: 1.8mm; }
+  .warn li::before { content: "!"; position: absolute; left: 0; color: #b45309; font-weight: 800; }
+
+  .note { background: var(--soft); border-left: 3px solid var(--green); padding: 3.5mm 4mm; font-size: 9.5pt; margin: 0 0 4mm; break-inside: avoid; }
+  .note strong { color: var(--navy); }
+
+  .kv { display: grid; grid-template-columns: 42mm 1fr; gap: 1.5mm 4mm; font-size: 9.5pt; margin-bottom: 4mm; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-weight: 600; }
+
+  footer { margin-top: 10mm; border-top: 1px solid var(--line); padding-top: 3mm; font-size: 8pt; color: var(--muted); display: flex; justify-content: space-between; }
+
+  @page { size: A4; margin: 16mm 15mm 14mm; }
+  @media print {
+    body { font-size: 10pt; }
+    .no-print { display: none; }
+    h2 { break-after: avoid; }
+    section.newpage { break-before: page; }
+  }
+  .no-print {
+    max-width: 190mm; margin: 6mm auto; padding: 3mm 4mm;
+    background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 3mm;
+    font-size: 9pt; color: #065f46;
+  }
+</style>
+</head>
+<body>
+
+<div class="no-print">
+  <strong>Como gerar o PDF:</strong> Ctrl+P → destino <strong>Guardar como PDF</strong> → tamanho A4 → margens
+  <em>Predefinição</em> → activar <em>Gráficos de fundo</em>. Deve ficar entre 7 e 8 páginas.
+</div>
+
+<div class="page">
+
+  <!-- ============ CAPA ============ -->
+  <div class="cover">
+    <div class="brand">
+      <img src="R.png" alt="Canal de Ética" />
+      <p>Canal de Ética<span>Denúncia confidencial e anónima</span></p>
+    </div>
+
+    <div>
+      <p class="tagline">Descrição técnica do projeto</p>
+      <h1>Canal de Ética<br /><em>denunciar sem medo,<br />acompanhar sem silêncio.</em></h1>
+      <p class="lead">
+        Plataforma web em português que permite reportar corrupção, fraude, assédio e abuso de poder
+        de forma identificada, confidencial ou anónima, e acompanhar o processo com um protocolo.
+      </p>
+    </div>
+
+    <dl class="meta">
+      <div><dt>Autor</dt><dd>Ebenézer Constantino Vilola Cangondo</dd></div>
+      <div><dt>Contacto</dt><dd>ebenezervilola@gmail.com</dd></div>
+      <div><dt>Candidatura</dt><dd>Concurso Jovens Talentos 2026</dd></div>
+      <div><dt>Estado</dt><dd>Protótipo funcional</dd></div>
+      <div><dt>Stack</dt><dd>React 18 · TypeScript · Vite 5 · Tailwind 3</dd></div>
+      <div><dt>Sistema online</dt><dd>eticalc.netlify.app</dd></div>
+      <div><dt>Versão do documento</dt><dd>1.0 · novembro de 2026</dd></div>
+    </dl>
+  </div>
+
+  <!-- ============ 1 ============ -->
+  <section class="newpage">
+    <h2>1. Resumo executivo</h2>
+    <p>
+      O <strong>Canal de Ética</strong> é uma aplicação web que resolve dois problemas que se alimentam
+      mutuamente: as pessoas não denunciam por medo e, quando denunciam, nunca ficam a saber o que
+      aconteceu. A aplicação responde com anonimato opcional, um protocolo de acompanhamento e um
+      processo formal de triagem do lado da instituição.
+    </p>
+    <p>
+      O denunciante escolhe o nível de identificação, descreve os factos, anexa evidências se quiser e
+      recebe um código no formato <code>ANG-AAAA-XXXXXX</code>. Com esse código — sem conta e sem
+      revelar quem é — consulta o estado do processo e troca mensagens com a unidade de ética, sem
+      acesso aos detalhes confidenciais da investigação.
+    </p>
+    <p>
+      Do outro lado, o gestor tem um painel com dashboard, triagem, prioridade, notas internas,
+      conclusão, comunicação com o denunciante, relatórios, exportação CSV, gestão de utilizadores e
+      registo de auditoria.
+    </p>
+    <p>
+      A decisão de desenho mais importante é esta: <strong>denunciar não é condenar</strong>. Uma
+      denúncia entra como <em>Recebida</em> e percorre triagem, verificação preliminar, investigação
+      e conclusão. O sistema protege o denunciante de boa-fé <em>e</em> a pessoa acusada
+      injustamente — algo que uma caixa de e-mail ou uma linha telefónica não consegue fazer.
+    </p>
+
+    <div class="note">
+      <strong>Âmbito deste documento.</strong> Descreve o que está construído e a funcionar hoje, as
+      decisões técnicas tomadas, as limitações assumidas do protótipo e o caminho para produção. Não
+      apresenta como pronto aquilo que ainda não existe.
+    </div>
+
+    <h3>Números do projeto</h3>
+    <div class="grid2">
+      <div class="card"><h4>1 314 linhas</h4><p>Módulo principal do painel de gestão (<code>AdminDashboard.tsx</code>), com seis secções e modal de detalhe.</p></div>
+      <div class="card"><h4>7 páginas / vistas</h4><p>Landing, como funciona, código de ética, privacidade, wizard de denúncia, consulta por protocolo e painel.</p></div>
+      <div class="card"><h4>268 kB / 74 kB gzip</h4><p>Bundle JavaScript de produção, sem bibliotecas de gráficos nem de estado.</p></div>
+      <div class="card"><h4>0 dependências de UI</h4><p>Gráficos, sidebar, modais e timeline feitos à medida em SVG/JSX.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="newpage">
+    <h2>2. Problema, público e proposta de valor</h2>
+    <h3>Problema</h3>
+    <ul>
+      <li><strong>Medo.</strong> Quem denuncia arrisca represálias no emprego, na escola ou na comunidade.</li>
+      <li><strong>Desconfiança.</strong> Não há garantia visível de que a identidade fica protegida.</li>
+      <li><strong>Silêncio.</strong> Depois de denunciar, a pessoa não recebe estado, resposta nem prazo.</li>
+      <li><strong>Ausência de processo.</strong> Muitas instituições tratam cada relato como verdade imediata, expondo inocentes.</li>
+      <li><strong>Falta de rasto.</strong> Sem registo de quem viu, alterou ou arquivou o quê.</li>
+    </ul>
+
+    <h3>Para quem</h3>
+    <table>
+      <tr><th>Público</th><th>Necessidade</th><th>Resposta no produto</th></tr>
+      <tr><td>Cidadãos e utentes de serviços públicos</td><td>Reportar sem se expor</td><td>Denúncia anónima + protocolo</td></tr>
+      <tr><td>Funcionários públicos e trabalhadores</td><td>Proteger o posto de trabalho</td><td>Denúncia confidencial, identidade restrita</td></tr>
+      <tr><td>Estudantes e organizações da sociedade civil</td><td>Canal credível e gratuito</td><td>Aplicação web, sem instalação</td></tr>
+      <tr><td>Unidades de ética e compliance</td><td>Triagem, prova e auditoria</td><td>Painel, notas internas, auditoria, CSV</td></tr>
+    </table>
+
+    <h3>O que distingue</h3>
+    <div class="grid2">
+      <div class="card"><h4>Anonimato graduado</h4><p>Três modalidades reais, não um interruptor binário: identificada, confidencial e anónima.</p></div>
+      <div class="card"><h4>Acompanhamento por código</h4><p>O denunciante vê o estado e fala com a unidade de ética sem conta e sem revelar identidade.</p></div>
+      <div class="card"><h4>Processo, não acusação</h4><p>Pipeline formal com triagem e verificação antes de qualquer conclusão.</p></div>
+      <div class="card"><h4>Rasto auditável</h4><p>Cada mudança de estado, prioridade, nota, mensagem e exportação gera evento de auditoria.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="newpage">
+    <h2>3. Como funciona</h2>
+
+    <h3>3.1 Fluxo do denunciante</h3>
+    <div class="flow">
+      <span class="on">1 · Tipo</span><span class="on">2 · Categoria</span><span class="on">3 · Relato</span>
+      <span class="on">4 · Envolvidos</span><span class="on">5 · Evidências</span><span class="on">6 · Protocolo</span>
+    </div>
+    <ol>
+      <li>Escolhe o nível de identificação; se confidencial ou identificada, indica nome e contacto.</li>
+      <li>Seleciona uma de oito categorias (corrupção, fraude, conflito de interesses, abuso de poder, assédio, contratação, uso de recursos, outras).</li>
+      <li>Escreve um título-resumo e o relato completo dos factos.</li>
+      <li>Indica pessoas ou áreas envolvidas (opcional).</li>
+      <li>Anexa uma evidência até 5 MB — imagem, PDF, DOC, XLS ou TXT (opcional).</li>
+      <li>Recebe o protocolo no ecrã. O sistema avisa que o código não é enviado por e-mail e deve ser guardado.</li>
+    </ol>
+    <p>
+      A validação é progressiva: o botão <em>Continuar</em> só activa quando o passo tem os dados
+      mínimos, e a barra superior indica o passo actual. O utilizador pode voltar atrás sem perder o
+      que escreveu.
+    </p>
+
+    <h3>3.2 Consulta e comunicação</h3>
+    <p>
+      Em <em>Verificar protocolo</em> o denunciante introduz o código. A aplicação mostra a timeline
+      (Recebida → Em Análise → Em Investigação → Concluída), o relato submetido e um chat com a
+      unidade de ética. Não são expostos notas internas, prioridade nem a identidade de terceiros.
+    </p>
+
+    <h3>3.3 Fluxo do gestor</h3>
+    <div class="flow">
+      <span>Dashboard</span><span>Denúncias</span><span>Relatórios</span><span>Utilizadores</span><span>Auditoria</span><span>Configurações</span>
+    </div>
+    <table>
+      <tr><th>Área</th><th>O que permite</th></tr>
+      <tr><td>Dashboard</td><td>Total, pendentes de triagem, taxa de conclusão, casos de prioridade alta/crítica, denúncias dos últimos 7 dias, distribuição por estado, categoria e tipo.</td></tr>
+      <tr><td>Denúncias</td><td>Pesquisa por protocolo/descrição e filtros por estado, categoria e tipo; abertura do detalhe.</td></tr>
+      <tr><td>Detalhe do caso</td><td>Mudança de estado no pipeline, prioridade, notas internas, conclusão, resposta ao denunciante, eliminação.</td></tr>
+      <tr><td>Relatórios</td><td>Indicadores consolidados, pipeline, categorias, tipologia e resumo executivo gerado a partir dos dados.</td></tr>
+      <tr><td>Utilizadores</td><td>Listagem, alternância de perfil (utilizador/gestor) e remoção, com protecção da conta principal.</td></tr>
+      <tr><td>Auditoria</td><td>Registo cronológico de acções com actor, protocolo e data; exportação CSV.</td></tr>
+      <tr><td>Configurações</td><td>Perfil do gestor, organização, canal, notificações, segurança e dados.</td></tr>
+    </table>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section>
+    <h2>4. Arquitetura e tecnologias</h2>
+    <table>
+      <tr><th>Camada</th><th>Tecnologia</th><th>Porquê</th></tr>
+      <tr><td>Interface</td><td>React 18.3 + TypeScript 5.6</td><td>Componentes tipados, domínio modelado em interfaces (<code>Report</code>, <code>User</code>, <code>Message</code>, <code>AuditEvent</code>).</td></tr>
+      <tr><td>Build</td><td>Vite 5.4</td><td>Arranque rápido em desenvolvimento e bundle pequeno em produção.</td></tr>
+      <tr><td>Estilos</td><td>Tailwind CSS 3.4</td><td>Design tokens próprios (cores institucionais, tipografia, espaçamento) sem CSS disperso.</td></tr>
+      <tr><td>Ícones</td><td>Material Symbols + Lucide</td><td>Consistência visual e símbolos reconhecíveis.</td></tr>
+      <tr><td>Gráficos</td><td>SVG próprio</td><td>Barras, donut, barras horizontais e sparkline escritos à mão: zero peso extra e controlo total.</td></tr>
+      <tr><td>Estado</td><td>React <code>useState</code>/<code>useMemo</code></td><td>Suficiente para o âmbito; sem Redux nem biblioteca de queries.</td></tr>
+      <tr><td>Persistência</td><td><code>localStorage</code></td><td>Permite testar o fluxo completo sem servidor (limitação assumida, ver §7).</td></tr>
+      <tr><td>Deploy</td><td>Vercel / hosting estático</td><td>Build estático com <code>vercel.json</code> já configurado.</td></tr>
+    </table>
+
+    <h3>Organização do código</h3>
+    <div class="kv">
+      <dt><code>src/types</code></dt><dd>Modelo de domínio: denúncia, utilizador, mensagem, evento de auditoria, categoria.</dd>
+      <dt><code>src/services/storage.ts</code></dt><dd>Camada única de persistência: CRUD de denúncias e utilizadores, mensagens, auditoria, configurações, perfil e dados de demonstração.</dd>
+      <dt><code>src/utils/reportsStore.ts</code></dt><dd>Catálogo do domínio (tipos, categorias, passos, pipeline) e API pública de acesso aos dados.</dd>
+      <dt><code>src/components</code></dt><dd>Vistas públicas, wizard, consulta, painel e componentes de layout e de gráficos.</dd>
+    </div>
+
+    <h3>Modelo de dados (principal)</h3>
+    <table>
+      <tr><th>Entidade</th><th>Campos relevantes</th></tr>
+      <tr><td><code>Report</code></td><td>id, protocol, category, description, details, involved, evidence, status, reportType, priority, internalNotes, conclusion, assignedTo, reporterName, reporterContact, createdAt, lastUpdate, messages[], userId</td></tr>
+      <tr><td><code>User</code></td><td>id, email, fullName, role (<code>user</code> | <code>admin</code>), createdAt</td></tr>
+      <tr><td><code>Message</code></td><td>id, sender (<code>user</code> | <code>compliance</code>), text, time, status</td></tr>
+      <tr><td><code>AuditEvent</code></td><td>id, action, detail, actor, protocol, createdAt</td></tr>
+      <tr><td><code>SystemSettings</code></td><td>canal, organização, notificações, segurança, retenção de dados</td></tr>
+    </table>
+    <p>
+      A separação entre <code>services</code> e <code>utils</code> foi deliberada: hoje a persistência é
+      local, mas o acesso aos dados está isolado numa única camada substituível. Trocar o
+      <code>localStorage</code> por uma API não obriga a reescrever as vistas.
+    </p>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="newpage">
+    <h2>5. O que está implementado</h2>
+    <ul class="check">
+      <li>Landing page com carrossel temático e identidade própria</li>
+      <li>Páginas Como funciona, Código de Ética e Privacidade</li>
+      <li>Wizard de denúncia em 5 passos com validação</li>
+      <li>Três modalidades de denúncia</li>
+      <li>Oito categorias de irregularidade</li>
+      <li>Anexo de evidência até 5 MB com pré-visualização do tipo</li>
+      <li>Geração e apresentação do protocolo</li>
+      <li>Consulta pública por protocolo, sem login</li>
+      <li>Timeline de estados</li>
+      <li>Chat denunciante ↔ unidade de ética</li>
+      <li>Login e registo de cidadãos</li>
+      <li>Área do cidadão com as suas denúncias e perfil</li>
+      <li>Dashboard com KPIs e quatro gráficos</li>
+      <li>Pesquisa e filtros combináveis</li>
+      <li>Mudança de estado por pipeline</li>
+      <li>Prioridade (baixa, média, alta, crítica)</li>
+      <li>Notas internas e conclusão</li>
+      <li>Resposta ao denunciante</li>
+      <li>Relatórios e resumo executivo</li>
+      <li>Exportação CSV de denúncias e de auditoria</li>
+      <li>Gestão de utilizadores e perfis</li>
+      <li>Registo de auditoria (últimos 200 eventos)</li>
+      <li>Configurações: perfil, organização, canal, notificações, segurança, dados</li>
+      <li>Dados de demonstração para avaliação do painel</li>
+      <li>Build de produção validado e deploy estático</li>
+    </ul>
+
+    <h3>Validação realizada</h3>
+    <table>
+      <tr><th>Verificação</th><th>Resultado</th></tr>
+      <tr><td><code>tsc -b</code> (TypeScript estrito, <code>strict: true</code>)</td><td>Sem erros</td></tr>
+      <tr><td><code>vite build</code></td><td>Sucesso — 268 kB JS (74 kB gzip), 43 kB CSS (7 kB gzip)</td></tr>
+      <tr><td>Percurso manual completo</td><td>Denúncia → protocolo → consulta → mensagem → painel → estado → exportação</td></tr>
+      <tr><td>Deploy</td><td>eticalc.netlify.app — build estático na Netlify, acessível e actualizado</td></tr>
+      <tr><td>Responsividade</td><td>Testada em desktop, tablet e telemóvel (sidebar colapsável, tabelas com scroll)</td></tr>
+    </table>
+
+    <h3>Dívida técnica conhecida</h3>
+    <ul>
+      <li>Configuração do ESLint incompatível com a versão instalada do plugin de React Hooks — a corrigir antes de CI.</li>
+      <li><code>AdminDashboard.tsx</code> concentra seis secções; deve ser dividido por área.</li>
+      <li>Imagens de <code>public/</code> em PNG (~4,4 MB no total); devem passar a WebP com carregamento diferido.</li>
+      <li>Sem testes automatizados nem pipeline de integração contínua.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 6/7 ============ -->
+  <section class="newpage">
+    <h2>6. Segurança e privacidade — estado real</h2>
+    <p>
+      Num canal de denúncia, a segurança não é um extra: é o produto. Por isso esta secção separa com
+      clareza o que o protótipo faz hoje do que exige uma implementação em produção.
+    </p>
+
+    <h3>Implementado no protótipo</h3>
+    <ul class="check">
+      <li>Separação visual e lógica entre dados do denunciante e notas internas</li>
+      <li>Consulta pública limitada ao protocolo, sem listagem de casos</li>
+      <li>Acesso ao painel condicionado ao perfil de gestor</li>
+      <li>Registo de auditoria de acções sensíveis</li>
+      <li>Confirmação explícita antes de eliminar denúncia ou utilizador</li>
+      <li>Nenhum dado é enviado para servidores de terceiros</li>
+    </ul>
+
+    <h3>Limitações do protótipo (assumidas)</h3>
+    <ul class="warn">
+      <li><strong>Sem backend.</strong> Os dados vivem no <code>localStorage</code> do browser: não são partilhados entre dispositivos e perdem-se ao limpar os dados do site.</li>
+      <li><strong>Sem hashing de palavras-passe.</strong> A autenticação é demonstrativa e não serve para uso real.</li>
+      <li><strong>Sem encriptação em repouso.</strong> Relato, identidade, mensagens e evidência ficam em texto simples no dispositivo.</li>
+      <li><strong>Protocolo como chave de acesso.</strong> Seis dígitos são suficientes para uma demonstração, não para produção: exige token mais longo, segundo factor e limitação de tentativas.</li>
+      <li><strong>Sem permissões finas.</strong> Hoje existe apenas <code>user</code> e <code>admin</code>; produção exige papéis de triagem, investigador e auditor.</li>
+      <li><strong>Sem notificações reais.</strong> Os interruptores de alerta são configuração de interface.</li>
+    </ul>
+
+    <div class="note">
+      <strong>Consequência prática.</strong> O protótipo valida o fluxo, a experiência e o modelo de
+      dados — não substitui uma plataforma certificada. O README do repositório diz o mesmo, para que
+      ninguém confunda demonstração com serviço em produção.
+    </div>
+
+    <h2 style="margin-top:10mm">7. O que falta e por que ordem</h2>
+    <table>
+      <tr><th>Fase</th><th>Objectivo</th><th>Entregáveis</th></tr>
+      <tr>
+        <td><strong>Fase 1<br />4–6 semanas</strong></td>
+        <td>Servidor e autenticação real</td>
+        <td>API (Node/Express ou Supabase), base de dados relacional, hashing de palavras-passe (Argon2/bcrypt), sessões com expiração, migração do <code>localStorage</code>, deploy com HTTPS.</td>
+      </tr>
+      <tr>
+        <td><strong>Fase 2<br />4–6 semanas</strong></td>
+        <td>Confidencialidade e processo</td>
+        <td>Encriptação em repouso dos campos sensíveis, ficheiros em storage privado com URL assinado, protocolo com PIN, limitação de tentativas, papéis (triagem/investigador/auditor), auditoria imutável no servidor.</td>
+      </tr>
+      <tr>
+        <td><strong>Fase 3<br />6–8 semanas</strong></td>
+        <td>Operação e confiança</td>
+        <td>Notificações por e-mail/SMS, retenção e apagamento automáticos, relatórios PDF oficiais, painel de indicadores por período, testes automatizados, acessibilidade WCAG AA, política de privacidade validada juridicamente.</td>
+      </tr>
+      <tr>
+        <td><strong>Fase 4</strong></td>
+        <td>Piloto institucional</td>
+        <td>Acordo com uma instituição parceira (universidade, ONG ou empresa), formação da unidade de ética, piloto com métricas de adesão e tempo de resposta.</td>
+      </tr>
+    </table>
+    <p>
+      A ordem não é arbitrária: sem servidor não há confidencialidade real; sem confidencialidade real
+      não vale a pena convidar ninguém a denunciar.
+    </p>
+
+    <h3>Como executar o projeto</h3>
+    <p>
+      Versão publicada: <strong>eticalc.netlify.app</strong>. Em local: <code>npm install</code> ·
+      <code>npm run dev</code> (desenvolvimento) · <code>npm run build</code> e <code>npm run preview</code>
+      (produção). Requer Node.js 18 ou superior. O acesso ao painel de demonstração faz-se por duplo
+      clique no texto de copyright do rodapé.
+    </p>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section>
+    <h2>8. Autor</h2>
+    <div class="kv">
+      <dt>Nome</dt><dd>Ebenézer Constantino Vilola Cangondo</dd>
+      <dt>E-mail</dt><dd>ebenezervilola@gmail.com</dd>
+      <dt>GitHub</dt><dd>github.com/Ebenezer412</dd>
+      <dt>Portfólio</dt><dd>ebenezervc.netlify.app</dd>
+    </div>
+    <p>
+      Concebi, desenhei e desenvolvi o Canal de Ética no âmbito da candidatura ao Concurso Jovens
+      Talentos 2026. O trabalho incluiu investigação do problema, definição do fluxo, arquitectura da
+      informação, design de interface, implementação, testes manuais e documentação.
+    </p>
+
+    <div class="note" style="border-left-color:#1a293c">
+      <strong>Princípio orientador.</strong> Um canal de ética só existe se a pessoa que denuncia
+      acreditar que não será exposta e que alguém vai responder. Todo o desenho — do anonimato ao
+      protocolo, da triagem à auditoria — serve essa crença.
+    </div>
+
+    <footer>
+      <span>Canal de Ética · Descrição técnica · 2026</span>
+      <span>Integridade · Confidencialidade · Responsabilidade</span>
+    </footer>
+  </section>
+
+</div>
+</body>
+</html>
