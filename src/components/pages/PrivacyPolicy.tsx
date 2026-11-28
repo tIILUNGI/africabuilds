@@ -46,28 +46,29 @@ const PrivacyPolicy: React.FC<PageProps> = ({ onNavigate, user, onLogout }) => {
 
   return (
     <PublicPageShell onNavigate={onNavigate} user={user} onLogout={onLogout} activePage="privacy">
-      <div className="border-b border-fluent-border bg-white">
-        <div className="mx-auto max-w-6xl px-5 py-10 md:px-6 md:py-14">
-          <h1 className="text-3xl font-semibold text-primary">Termos de Privacidade</h1>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-slate-600">
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-12 md:px-6 md:py-16">
+          <p className="section-kicker">Informação legal</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-primary md:text-4xl">Termos de Privacidade</h1>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">
             Como o Canal de Ética trata informações no âmbito de denúncias confidenciais. Actualização: Março de 2026.
           </p>
         </div>
       </div>
 
-      <div className="mx-auto max-w-3xl px-5 py-10 md:px-6 md:py-14">
-        <div className="space-y-7">
+      <div className="mx-auto max-w-3xl px-5 py-12 md:px-6 md:py-16">
+        <div className="space-y-8">
           {sections.map((s) => (
-            <section key={s.title} className="border-b border-fluent-border pb-7 last:border-0">
-              <h2 className="text-base font-semibold text-primary">{s.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.body}</p>
+            <section key={s.title} className="border-b border-slate-200 pb-8 last:border-0 last:pb-0">
+              <h2 className="text-lg font-semibold text-primary">{s.title}</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{s.body}</p>
             </section>
           ))}
         </div>
 
-        <div className="mt-8 rounded-xl border border-fluent-border bg-fluent-gray p-5 text-sm text-slate-600">
+        <div className="mt-10 rounded-xl border border-slate-200 bg-slate-50 p-5 text-[15px] leading-relaxed text-slate-600">
           Ao utilizar o portal, declara ter lido estes termos. Consulte também o{' '}
-          <button type="button" onClick={() => onNavigate('code-of-ethics')} className="font-semibold text-ms-blue hover:underline">
+          <button type="button" onClick={() => onNavigate('code-of-ethics')} className="font-semibold text-brand-green hover:underline">
             Código de Ética
           </button>
           .

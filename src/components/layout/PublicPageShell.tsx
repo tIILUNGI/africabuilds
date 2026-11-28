@@ -19,9 +19,10 @@ const PublicPageShell: React.FC<PublicPageShellProps> = ({
   children,
 }) => {
   return (
-    <div className="flex min-h-screen flex-col bg-background-light">
+    <div className="flex min-h-screen flex-col bg-background-light text-slate-700">
+      <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
       <SiteHeader onNavigate={onNavigate} user={user} onLogout={onLogout} activePage={activePage} />
-      <main className="flex-1">{children}</main>
+      <main id="conteudo-principal" className="flex-1 focus:outline-none" tabIndex={-1}>{children}</main>
       <SiteFooter onNavigate={onNavigate} />
     </div>
   );

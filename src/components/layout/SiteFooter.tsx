@@ -22,36 +22,39 @@ const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate }) => {
   };
 
   return (
-    <footer className="border-t border-fluent-border bg-white">
-      <div className="mx-auto max-w-6xl px-5 py-12 md:px-6">
-        <div className="grid gap-10 md:grid-cols-3">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg">
-                <img src="/R.png" alt="" className="h-full w-full object-cover" />
+    <footer className="border-t border-slate-200 bg-white">
+      <div className="mx-auto max-w-6xl px-5 py-12 md:px-6 md:py-14">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-4 lg:col-span-1">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg bg-primary ring-1 ring-slate-200">
+                <img src="/R.png" alt="Logótipo do Canal de Ética" className="h-full w-full object-cover" />
               </div>
-              <p className="text-sm font-bold text-primary">Canal de Ética</p>
+              <div>
+                <p className="text-base font-bold text-primary">Canal de Ética</p>
+                <p className="text-xs text-slate-500">Denúncia confidencial</p>
+              </div>
             </div>
-            <p className="max-w-xs text-sm leading-relaxed text-slate-500">
-              Canal confidencial para reportar irregularidades com protecção da identidade e acompanhamento do processo.
+            <p className="max-w-sm text-sm leading-relaxed text-slate-600">
+              Canal institucional para reportar irregularidades com confidencialidade, respeito e acompanhamento do processo.
             </p>
           </div>
 
           <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Utilização</h4>
-            <ul className="space-y-2 text-sm text-slate-600">
+            <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Utilização</h2>
+            <ul className="space-y-1 text-sm text-slate-600">
               <li>
-                <button type="button" onClick={() => onNavigate('new-report')} className="hover:text-accent-emerald">
-                  Registar denúncia
+                <button type="button" onClick={() => onNavigate('new-report')} className="min-h-[44px] py-2 text-left hover:text-brand-green hover:underline">
+                  Fazer denúncia
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('track-report')} className="hover:text-accent-emerald">
-                  Verificar protocolo
+                <button type="button" onClick={() => onNavigate('track-report')} className="min-h-[44px] py-2 text-left hover:text-brand-green hover:underline">
+                  Acompanhar denúncia
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('how-it-works')} className="hover:text-accent-emerald">
+                <button type="button" onClick={() => onNavigate('how-it-works')} className="min-h-[44px] py-2 text-left hover:text-brand-green hover:underline">
                   Como funciona
                 </button>
               </li>
@@ -59,27 +62,45 @@ const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate }) => {
           </div>
 
           <div>
-            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Informação</h4>
-            <ul className="space-y-2 text-sm text-slate-600">
+            <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Informação</h2>
+            <ul className="space-y-1 text-sm text-slate-600">
               <li>
-                <button type="button" onClick={() => onNavigate('privacy')} className="hover:text-accent-emerald">
+                <button type="button" onClick={() => onNavigate('privacy')} className="min-h-[44px] py-2 text-left hover:text-brand-green hover:underline">
                   Termos de Privacidade
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('code-of-ethics')} className="hover:text-accent-emerald">
+                <button type="button" onClick={() => onNavigate('code-of-ethics')} className="min-h-[44px] py-2 text-left hover:text-brand-green hover:underline">
                   Código de Ética
                 </button>
               </li>
             </ul>
           </div>
+
+          <div>
+            <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Contactos e apoio</h2>
+            <ul className="space-y-3 text-sm text-slate-600">
+              <li className="flex items-start gap-2">
+                <span className="material-symbols-outlined mt-0.5 text-[18px] text-brand-green" aria-hidden="true">mail</span>
+                <span><span className="block text-slate-500">E-mail</span>etica@organizacao.ao</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="material-symbols-outlined mt-0.5 text-[18px] text-brand-green" aria-hidden="true">schedule</span>
+                <span><span className="block text-slate-500">Horário</span>Seg–Sex, 08:00–17:00</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="material-symbols-outlined mt-0.5 text-[18px] text-brand-green" aria-hidden="true">location_on</span>
+                <span><span className="block text-slate-500">Localização</span>Luanda, Angola</span>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-fluent-border pt-6 text-xs text-slate-400 md:flex-row md:items-center md:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-slate-200 pt-6 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
           <button
             type="button"
             onClick={handleSecretAccess}
-            className="cursor-default text-left text-xs text-slate-400 select-none"
+            className="min-h-[44px] cursor-default text-left select-none"
             title=""
           >
             © {new Date().getFullYear()} Canal de Ética. Todos os direitos reservados.

@@ -51,31 +51,32 @@ const CodeOfEthics: React.FC<PageProps> = ({ onNavigate, user, onLogout }) => {
 
   return (
     <PublicPageShell onNavigate={onNavigate} user={user} onLogout={onLogout} activePage="code-of-ethics">
-      <div className="border-b border-fluent-border bg-white">
-        <div className="mx-auto max-w-6xl px-5 py-10 md:px-6 md:py-14">
-          <h1 className="text-3xl font-semibold text-primary">Código de Ética</h1>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-slate-600">
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-12 md:px-6 md:py-16">
+          <p className="section-kicker">Princípios</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-primary md:text-4xl">Código de Ética</h1>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">
             Princípios que orientam o uso deste canal e o comportamento esperado de denunciantes e gestores.
           </p>
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-5 py-10 md:px-6 md:py-14">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto max-w-6xl px-5 py-12 md:px-6 md:py-16">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {principles.map((p) => (
-            <article key={p.title} className="page-card p-5">
-              <h2 className="font-semibold text-primary">{p.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{p.text}</p>
+            <article key={p.title} className="page-card p-6">
+              <h2 className="text-base font-semibold text-primary">{p.title}</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{p.text}</p>
             </article>
           ))}
         </div>
 
-        <section className="page-card mt-8 p-6">
-          <h2 className="text-lg font-semibold text-primary">Condutas passíveis de denúncia</h2>
-          <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+        <section className="page-card mt-8 p-6 md:p-8" aria-labelledby="condutas-denuncia">
+          <h2 id="condutas-denuncia" className="text-xl font-bold text-primary">Condutas passíveis de denúncia</h2>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {misconduct.map((item) => (
-              <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
-                <span className="material-symbols-outlined mt-0.5 text-[18px] text-ms-blue">check</span>
+              <li key={item} className="flex items-start gap-3 text-[15px] leading-relaxed text-slate-700">
+                <span className="material-symbols-outlined mt-0.5 text-[20px] text-brand-green" aria-hidden="true">check_circle</span>
                 {item}
               </li>
             ))}
