@@ -82,13 +82,24 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, user, onLogout })
   return (
     <PublicPageShell onNavigate={onNavigate} user={user} onLogout={onLogout} activePage="landing">
       {/* HERO */}
-      <section className="relative isolate overflow-hidden bg-[#091420]" aria-labelledby="hero-title">
-        <img
-          src="/corrupcao.png"
-          alt=""
-          aria-hidden="true"
-          className="hero-photo object-center"
-        />
+      <section
+        className="relative isolate overflow-hidden bg-[#091420]"
+        aria-labelledby="hero-title"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
+        <div className="absolute inset-0" aria-hidden="true">
+          {carouselSlides.map((item, i) => (
+            <img
+              key={item.src}
+              src={item.src}
+              alt=""
+              className={`hero-photo object-center transition-opacity duration-1000 ${
+                i === slide ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ))}
+        </div>
         <div className="hero-overlay absolute inset-0" aria-hidden="true" />
 
         <div className="relative mx-auto flex min-h-[72vh] max-w-7xl flex-col justify-center px-5 py-20 md:px-8 lg:min-h-[80vh] lg:py-28">
@@ -121,68 +132,20 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, user, onLogout })
               Confidencial · Anónimo opcional · Acompanhamento por protocolo
             </p>
           </div>
-        </div>
-      </section>
 
-      {/* CARROSSEL */}
-      <section className="bg-white py-10 md:py-14" aria-labelledby="destaques-title">
-        <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <h2 id="destaques-title" className="sr-only">Destaques</h2>
-          <div
-            className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onFocus={() => setPaused(true)}
-            onBlur={() => setPaused(false)}
-          >
-            <div className="relative aspect-[16/10] sm:aspect-[16/7] md:aspect-[21/8]">
-              {carouselSlides.map((item, i) => (
-                <img
-                  key={item.src}
-                  src={item.src}
-                  alt={item.alt}
-                  className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
-                    i === slide ? 'opacity-100' : 'opacity-0'
-                  }`}
-                  aria-hidden={i !== slide}
-                />
-              ))}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/35 to-transparent p-4 md:p-5">
-                <p className="text-sm font-medium text-white">{carouselSlides[slide].alt}</p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              aria-label="Imagem anterior"
-              onClick={() => setSlide((s) => (s - 1 + carouselSlides.length) % carouselSlides.length)}
-              className="absolute left-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-primary shadow transition hover:bg-white"
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
-            </button>
-            <button
-              type="button"
-              aria-label="Imagem seguinte"
-              onClick={() => setSlide((s) => (s + 1) % carouselSlides.length)}
-              className="absolute right-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-primary shadow transition hover:bg-white"
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-            </button>
-
-            <div className="absolute bottom-4 right-4 flex gap-2">
-              {carouselSlides.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-label={`Ir para imagem ${i + 1}`}
-                  aria-current={i === slide}
-                  onClick={() => setSlide(i)}
-                  className={`h-2.5 w-2.5 rounded-full transition ${
-                    i === slide ? 'bg-white' : 'bg-white/50 hover:bg-white/80'
-                  }`}
-                />
-              ))}
-            </div>
+          <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 gap-2 md:bottom-8">
+            {carouselSlides.map((item, i) => (
+              <button
+                key={item.src}
+                type="button"
+                aria-label={`Imagem de fundo ${i + 1}`}
+                aria-current={i === slide}
+                onClick={() => setSlide(i)}
+                className={`h-2 rounded-full transition-all ${
+                  i === slide ? 'w-8 bg-emerald-400' : 'w-2 bg-white/45 hover:bg-white/70'
+                }`}
+              />
+            ))}
           </div>
         </div>
       </section>
@@ -291,8 +254,35 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, user, onLogout })
         </div>
       </section>
 
+      {/* CONTEXTO */}
+      <section className="bg-white py-16 md:py-24" aria-labelledby="contexto-title">
+        <div className="mx-auto max-w-7xl px-5 md:px-8">
+          <div className="max-w-2xl">
+            <p className="section-kicker">Contexto</p>
+            <h2 id="contexto-title" className="section-title mt-5">Situações que exigem um canal seguro.</h2>
+            <p className="section-lead">O canal existe para dar tratamento responsável a ocorrências sensíveis no ambiente institucional e social.</p>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {[
+              { src: '/seguranca.png', alt: 'Segurança institucional', title: 'Segurança e proteção', text: 'Ambientes onde as pessoas precisam de reportar sem medo de exposição.' },
+              { src: '/abuso-poder.png', alt: 'Prevenção de abuso de poder', title: 'Abuso e irregularidades', text: 'Situações que exigem apuração responsável e imparcial.' },
+              { src: '/discriminacao.png', alt: 'Ambiente de respeito e inclusão', title: 'Respeito e integridade', text: 'Promoção de condutas éticas e tratamento digno para todos.' },
+            ].map((item) => (
+              <article key={item.title} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <img src={item.src} alt={item.alt} className="h-52 w-full object-cover sm:h-56" loading="lazy" />
+                <div className="p-5">
+                  <h3 className="font-semibold text-primary">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.text}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* FAQ */}
-      <section className="bg-white py-16 md:py-24" aria-labelledby="faq-title">
+      <section className="border-t border-slate-200 bg-background-light py-16 md:py-24" aria-labelledby="faq-title">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr]">
           <div>
             <p className="section-kicker">Perguntas frequentes</p>

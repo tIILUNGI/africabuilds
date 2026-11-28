@@ -133,16 +133,16 @@
 
   .hero-overlay {
     background:
-      linear-gradient(180deg, rgba(9, 20, 32, 0.9) 0%, rgba(9, 20, 32, 0.86) 55%, rgba(9, 20, 32, 0.8) 100%),
-      radial-gradient(120% 90% at 82% 18%, rgba(4, 120, 87, 0.22), transparent 62%);
+      linear-gradient(180deg, rgba(9, 20, 32, 0.72) 0%, rgba(9, 20, 32, 0.62) 50%, rgba(9, 20, 32, 0.78) 100%),
+      radial-gradient(120% 90% at 80% 20%, rgba(4, 120, 87, 0.18), transparent 62%);
   }
 
   @media (min-width: 1024px) {
     .hero-overlay {
       background:
-        linear-gradient(90deg, rgba(9, 20, 32, 0.95) 0%, rgba(9, 20, 32, 0.88) 38%, rgba(9, 20, 32, 0.55) 62%, rgba(9, 20, 32, 0.18) 100%),
-        linear-gradient(0deg, rgba(9, 20, 32, 0.5) 0%, rgba(9, 20, 32, 0.02) 55%),
-        radial-gradient(120% 90% at 85% 15%, rgba(4, 120, 87, 0.18), transparent 60%);
+        linear-gradient(90deg, rgba(9, 20, 32, 0.88) 0%, rgba(9, 20, 32, 0.72) 38%, rgba(9, 20, 32, 0.38) 64%, rgba(9, 20, 32, 0.18) 100%),
+        linear-gradient(0deg, rgba(9, 20, 32, 0.48) 0%, rgba(9, 20, 32, 0.02) 55%),
+        radial-gradient(120% 90% at 85% 15%, rgba(4, 120, 87, 0.14), transparent 60%);
     }
   }
 

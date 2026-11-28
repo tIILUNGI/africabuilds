@@ -396,19 +396,24 @@ const NewReport: React.FC<{ onBack: () => void; userId?: string }> = ({ onBack, 
               </button>
 
               {currentStep < 5 ? (
-                <button
-                  type="button"
-                  disabled={
-                    (currentStep === 1 && !canContinueStep1) ||
-                    (currentStep === 2 && !selectedCategory) ||
-                    (currentStep === 3 && (!description || !details))
-                  }
-                  onClick={() => setCurrentStep((s) => s + 1)}
-                  className="btn-primary w-full disabled:opacity-40 sm:w-auto"
-                >
-                  Continuar
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-                </button>
+                <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
+                  {currentStep === 1 && reportType && needsIdentity && !canContinueStep1 && (
+                    <p className="text-[11px] text-slate-500">Preencha nome e contacto para continuar.</p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={
+                      (currentStep === 1 && !canContinueStep1) ||
+                      (currentStep === 2 && !selectedCategory) ||
+                      (currentStep === 3 && (!description || !details))
+                    }
+                    onClick={() => setCurrentStep((s) => s + 1)}
+                    className="btn-primary w-full disabled:opacity-40 sm:w-auto"
+                  >
+                    Continuar
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                  </button>
+                </div>
               ) : (
                 <button type="button" onClick={handleSubmit} className="btn-primary w-full sm:w-auto">
                   Submeter denúncia
